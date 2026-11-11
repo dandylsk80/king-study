@@ -1754,32 +1754,6 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-# 차단
-User-agent: YandexBot
-Disallow: /
-User-agent: SemrushBot
-Disallow: /
-User-agent: AhrefsBot
-Disallow: /
-User-agent: MJ12bot
-Disallow: /
-User-agent: AhrefsSiteAudit
-Disallow: /
-User-agent: DotBot
-Disallow: /
-User-agent: DataForSeoBot
-Disallow: /
-User-agent: BLEXBot
-Disallow: /
-User-agent: rogerbot
-Disallow: /
-User-agent: SEOkicks
-Disallow: /
-User-agent: Barkrowler
-Disallow: /
-User-agent: serpstatbot
-Disallow: /
-
 # llms.txt: ${CFG.origin}/llms.txt
 Llms-txt: ${CFG.origin}/llms.txt
 
