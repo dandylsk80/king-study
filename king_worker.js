@@ -2167,6 +2167,8 @@ export default {
   },
 
   async fetch(request, env, ctx) {
+    /* www 는 https 루트 같은 경로·쿼리로 301 (2026-12-06, www DNS 추가 — 작업목록 7-1) */
+    { const __u = new URL(request.url); if (__u.hostname === 'www.king-study.com') return Response.redirect('https://king-study.com' + __u.pathname + __u.search, 301); }
     const __blk = blockScraper(request); if(__blk) return __blk;
     const url = new URL(request.url);
     let p = url.pathname;
