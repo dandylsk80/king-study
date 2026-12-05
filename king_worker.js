@@ -477,15 +477,22 @@ const DAY = 86400000;
 function fmtISO(t){ return new Date(t).toISOString().slice(0,10); }
 function fmtKR(t){ const d=new Date(t); return d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일'; }
 /* 수정일 = 오늘 ~ 13일 전 (항상 2주 이내) / 발행일 = 수정일 기준 60~419일 전 */
+/* [샘플 2026-12-05] 날짜는 매일 '오늘' 기준으로 밀지 않고 실제로 본문을 바꾼 날(CONTENT_MOD)에 고정한다.
+   예전 방식은 내용이 그대로여도 발행일·수정일이 날마다 바뀌어 화면과 구조화 데이터가 하루마다 달라졌다. */
+const CONTENT_MOD = Date.parse('2026-12-05T00:00:00Z');
 function dates(seed){
-  const base = Date.now();
-  const mod  = base - (seed % 14) * DAY;
+  const base = CONTENT_MOD;
+  const mod  = base;   /* [샘플] 수정일 = 실제로 바꾼 날. 학교마다 해시로 며칠씩 흩뿌리지 않는다 */
   const pub  = mod - (60 + (seed % 360)) * DAY;
   return { modISO:fmtISO(mod), pubISO:fmtISO(pub), modKR:fmtKR(mod), pubKR:fmtKR(pub) };
 }
 
 /* ══════════════ CSS ══════════════ */
 const CSS = `
+.facts{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px;background:#fff;border-radius:10px;overflow:hidden}
+.facts caption{text-align:left;font-weight:800;font-size:13px;padding:0 0 6px;color:var(--ink2)}
+.facts th,.facts td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;line-height:1.5}
+.facts th{width:34%;background:var(--bg2);font-weight:700;color:var(--ink2)}
 :root{
 --bg:#FFFFFF;--bg2:#F6F7FC;--bg3:#EEF0FA;--ink:#191B2E;--ink2:#4E5270;--ink3:#8A8FAD;
 --line:#E7E9F4;--line2:#D5D9EC;
@@ -1025,7 +1032,7 @@ function subjBody(r, sk, seed){
 
   return `
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">01</span><h2>📊 ${T} ${S} 현재 상태 진단</h2></div>
+    <div class="sh"><span class="no">01</span><h2>📊 ${T} ${S}, 지금 어디부터 점검하나요?</h2></div>
     <div class="two"><div class="bd">
       <p>${pick(diag, seed)}</p>
       <p>${pick(diag, seed+1)}</p>
@@ -1043,18 +1050,18 @@ function subjBody(r, sk, seed){
   </div></section>
 
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">02</span><h2>🧭 ${T} ${S} 학습 4단계</h2></div>
+    <div class="sh"><span class="no">02</span><h2>🧭 ${T} ${J(S,"은","는")} 어떤 순서로 공부하나요?</h2></div>
     <p style="color:var(--ink2);margin-bottom:22px;font-size:15.5px">${T} ${J(S,"은","는")} 아래 순서대로 진행할 때 낭비가 가장 적습니다. 단계를 건너뛰면 ${T} ${S}에서 같은 지점을 다시 돌아오게 됩니다.</p>
     <div class="flow">${steps.map((s2,i)=>`<div class="fstep"><span class="fnum">${i+1}</span><div class="ftt">${s2[0]}</div><div class="fdd">${s2[1]}</div></div>`).join('')}</div>
   </div></section>
 
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">03</span><h2>${GEMO[r.g]} ${T} ${S} 학년별 초점</h2></div>
+    <div class="sh"><span class="no">03</span><h2>${GEMO[r.g]} ${T} ${S}, 학년마다 무엇이 다른가요?</h2></div>
     <div class="grid3">${yearRows.map(y=>`<div><div class="gt"><span class="bg ${y[1]}">${y[0]}</span></div><div class="gd">${y[2]}<br><br>${y[3]}</div></div>`).join('')}</div>
   </div></section>
 
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">04</span><h2>🗓 ${T} ${S} 시험 4주 로드맵</h2></div>
+    <div class="sh"><span class="no">04</span><h2>🗓 ${T} ${S} 시험 4주 전부터 무엇을 하나요?</h2></div>
     <div class="tl">
       <div class="tli"><div class="tlt"><span class="bg b1">D-28</span> 범위 확정</div><div class="tld">${T} ${S} 시험 범위와 평가 비중을 확인합니다. ${T} ${S} 부교재 포함 여부를 이 시점에 반드시 확인해야 이후 계획이 흔들리지 않습니다.</div></div>
       <div class="tli"><div class="tlt"><span class="bg b3">D-21</span> 개념 재정리</div><div class="tld">${T} ${S} 개념을 문제 풀이가 아니라 설명 가능한 수준으로 정리합니다. ${T} ${S}에서 말이 막히는 부분이 시험에서 틀릴 지점입니다.</div></div>
@@ -1065,12 +1072,12 @@ function subjBody(r, sk, seed){
   </div></section>
 
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">05</span><h2>⚠️ ${T} ${S} 자주 하는 실수 5가지</h2></div>
+    <div class="sh"><span class="no">05</span><h2>⚠️ ${T} ${S}에서 자주 하는 실수는 무엇인가요?</h2></div>
     <ul class="wn">${mistakes.map(m2=>`<li><b>${m2[0]}</b>${m2[1]}</li>`).join('')}</ul>
   </div></section>
 
   <section class="sec"><div class="wrap">
-    <div class="sh"><span class="no">06</span><h2>📋 ${T} ${S} 수업 형태 비교</h2></div>
+    <div class="sh"><span class="no">06</span><h2>📋 ${T} ${S}과외는 어떤 수업 형태가 맞나요?</h2></div>
     <div class="tblw"><table class="tbl">
       <thead><tr><th>형태</th><th>${T} ${S}에 맞는 상황</th><th>주의할 점</th></tr></thead>
       <tbody>
@@ -1083,6 +1090,10 @@ function subjBody(r, sk, seed){
   </div></section>`;
 }
 
+/* [샘플] 한눈에 보기 안 사실 표 — 사이트가 가진 값(학교명·학교급·시도·시군구·학교 수·과목·수정일)만 쓴다 */
+function factTable(rows){
+  return `<table class="facts"><caption>📌 학교 정보 한눈에</caption><tbody>${rows.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</tbody></table>`;
+}
 /* ══════════════ 페이지 : 학교 × 과목 ══════════════ */
 function pageSubject(slug, sk){
   build();
@@ -1096,12 +1107,12 @@ function pageSubject(slug, sk){
   const faq=[
     {q:`${T} ${S}과외는 주 몇 회가 적당한가요?`, a:pick([
       `${T} ${GLAB[r.g]} ${S} 기준으로 주 2회가 일반적입니다. ${T} ${S} 진도를 따라가기 벅찬 경우 초기 4~6주만 주 3회로 올렸다가 조정하는 방식도 ${T}에서 자주 쓰입니다.`,
-      `${T} ${J(S,"은","는")} 수업 횟수보다 복습 간격이 중요합니다. 주 2회로 잡되 ${T} ${S} 오답을 다시 보는 날을 따로 두면 ${T} 시험 기간 부담이 줄어듭니다.`,
-      `${T} ${S} 진도가 이미 밀려 있다면 초반에 회차를 늘려 공백을 메우고, ${T} ${S} 개념이 정리된 뒤 주 2회로 낮추는 순서가 무난합니다.`], seed)},
+      `주 2회가 기본입니다. ${T} ${J(S,"은","는")} 수업 횟수보다 복습 간격이 중요해, ${T} ${S} 오답을 다시 보는 날을 따로 두면 ${T} 시험 기간 부담이 줄어듭니다.`,
+      `주 2회가 기본이고, ${T} ${S} 진도가 이미 밀려 있다면 초반에만 회차를 늘려 공백을 메운 뒤 ${T} ${S} 개념이 정리되면 주 2회로 낮춥니다.`], seed)},
     {q:`${T} ${S} 성적이 갑자기 떨어졌습니다. 무엇부터 봐야 하나요?`, a:pick([
       `${T} ${S}에서 점수가 떨어질 때는 새로 배운 단원보다 이전 단원의 공백이 원인인 경우가 많습니다. 최근 ${T} ${S} 시험지에서 틀린 문항의 단원을 표시해 보면 ${T} ${J(S,"이","가")} 어디서 끊겼는지 드러납니다.`,
       `${T} ${S} 하락은 한 번에 일어나지 않습니다. 직전 두 번의 ${T} ${S} 시험을 나란히 놓고 반복해 틀린 단원을 찾으면 ${T} ${S}에서 손봐야 할 지점이 보입니다.`,
-      `${T} ${J(S,"은","는")} 문제 난도가 올라가는 시점에 점수 변화가 큽니다. ${T} ${S} 오답을 개념·계산·해석으로 나눠 표시하면 원인이 분명해집니다.`], seed+1)},
+      `최근 ${T} ${S} 오답을 개념·계산·해석으로 나눠 표시하는 것부터 봅니다. ${T} ${J(S,"은","는")} 문제 난도가 올라가는 시점에 점수 변화가 커서, 나눠 보면 원인이 분명해집니다.`], seed+1)},
     {q:`${T} ${S} 내신 범위는 어떻게 확인하나요?`, a:pick([
       `${T}에서 배부하는 ${S} 시험 안내나 학급 공지에 범위가 명시됩니다. ${T} ${J(S,"은","는")} 교과서 외 부교재나 유인물이 포함되는 경우가 있어 ${T} 담당 교과 안내를 함께 확인하는 편이 안전합니다.`,
       `${T} ${S} 범위는 보통 시험 3~4주 전에 확정됩니다. ${T} ${S} 수업에서 나눠 준 유인물까지 범위에 들어가는지 확인해 두면 ${T} 시험 직전에 당황하지 않습니다.`,
@@ -1117,11 +1128,22 @@ function pageSubject(slug, sk){
     {q:`${r.gk}에서 ${T} ${S} 상담은 어떻게 신청하나요?`, a:`${SIDO_FULL[r.se]} ${r.gk} ${T} 재학생이라면 이 페이지의 상담 신청에서 ${T} 학년과 ${S} 현재 성적을 남겨 주시면 됩니다. ${T} ${S} 시험 범위와 고민되는 단원을 함께 적어 주시면 더 정확하게 안내드릴 수 있습니다.`}
   ];
 
-  const answer = pick([
-    `${T} ${J(S,"은","는")} <strong>범위 확정 → 개념 정리 → 문제 적용 → 실전 점검</strong> 순서로 준비합니다. ${T} ${S}에서 가장 먼저 할 일은 최근 시험지의 틀린 단원을 표시해 ${T} ${S}의 공백 위치를 찾는 것입니다.`,
-    `${T} ${S} 준비는 <strong>지금 어디가 비었는지 확인하는 일</strong>에서 시작합니다. ${T} ${S} 진도를 더 빼기 전에 ${T} 이전 단원의 오답부터 정리해야 시험 점수로 이어집니다.`,
-    `${T} ${S}의 핵심은 <strong>${SUBJ[sk].pt}</strong>입니다. ${T} ${S} 시험은 수업에서 다룬 내용을 변형해 출제되므로, ${T} 수업 필기를 기준으로 범위를 좁히는 것이 가장 빠릅니다.`
+  /* [샘플] 첫 문장은 세 갈래 모두 '순서'로 바로 답한다(빙 AI 인용이 많은 페이지의 공통점). 둘째 문장만 돌린다 */
+  const answer = `${T} ${J(S,"은","는")} <strong>범위 확정 → 개념 정리 → 문제 적용 → 실전 점검</strong> 순서로 준비합니다. ` + pick([
+    `${T} ${S}에서 가장 먼저 할 일은 최근 시험지의 틀린 단원을 표시해 ${T} ${S}의 공백 위치를 찾는 것입니다.`,
+    `${T} ${S} 진도를 더 빼기 전에 ${T} 이전 단원의 오답부터 정리해야 시험 점수로 이어집니다.`,
+    `${T} ${S}의 핵심은 ${SUBJ[sk].pt}이며, ${T} 수업 필기를 기준으로 범위를 좁히는 것이 가장 빠릅니다.`
   ], seed);
+  const sameN = gidx(r.se+'/'+r.ge).filter(x=>x.g===r.g).length;
+  const facts = factTable([
+    ['학교', `${T} (${GSUF[r.g]} ${GYEAR[r.g]})`],
+    ['위치', `${SIDO_FULL[r.se]} ${r.gk}`],
+    [`${r.gk} ${GSUF[r.g]}`, `${T} 포함 ${sameN}곳`],
+    ['이 페이지 과목', `${E} ${S} — 핵심: ${SUBJ[sk].pt}`],
+    ['같은 학교 다른 과목', others.map(k=>SUBJ[k].ko).join('·')],
+    ['시험 범위·교재', `${T} 교과 담당 안내가 기준입니다(이 페이지는 범위를 따로 적지 않습니다)`],
+    ['최종 수정일', d.modKR]
+  ]);
 
   const title = `${T} ${S}과외 — ${r.gk} ${GSUF[r.g]} 내신 대비 | ${CFG.brand}`;
   const body = thumb({seed:hash(canonical), file:`subject-${sk}.jpg`, kicker:`${SIDO[r.se]} · ${r.gk} · ${SUBJ[sk].tag}`, title:`${T} ${S}과외`, sub:`${SIDO_FULL[r.se]} ${r.gk} · ${GSUF[r.g]} ${GYEAR[r.g]} · ${S} 내신 대비 가이드`})
@@ -1144,7 +1166,7 @@ function pageSubject(slug, sk){
        <li>${T} ${S} 오답은 개념·계산·해석 <strong>세 가지로 분류</strong>해 기록합니다</li>
        <li>${T} ${S} 수업 필기가 곧 출제 범위이므로 그날 안에 정리합니다</li>
        <li>${T} ${GLAB[r.g]} ${J(S,"은","는")} <strong>주 2회 + 오답 복습일 1회</strong> 구성이 무난합니다</li>
-     </ul></div>
+     </ul>${facts}</div>
      </div></section>`
   + subjBody(r, sk, seed)
   + `<section class="sec"><div class="wrap"><div class="sh"><span class="no">07</span><h2>❓ ${T} ${S}과외 자주 묻는 질문</h2></div>
@@ -1216,10 +1238,17 @@ function pageSchool(slug){
        <li>${T} 사회·과학은 시험 범위 확정 후 집중해도 늦지 않습니다</li>
        <li>${T} 국어는 지문 적응이 필요해 <strong>꾸준히 병행</strong>합니다</li>
        <li>${T} 수행평가 일정을 시험 계획과 함께 관리합니다</li>
-     </ul></div>
+     </ul>${factTable([
+       ['학교', `${T} (${GSUF[r.g]} ${GYEAR[r.g]})`],
+       ['위치', `${SIDO_FULL[r.se]} ${r.gk}`],
+       [`${r.gk} ${GSUF[r.g]}`, `${T} 포함 ${gidx(r.se+'/'+r.ge).filter(x=>x.g===r.g).length}곳`],
+       ['과목별 안내', SUBJ_KEYS.map(k=>SUBJ[k].ko).join('·') + ' 5과목'],
+       ['시험 범위·교재', `${T} 교과 담당 안내가 기준입니다(이 페이지는 범위를 따로 적지 않습니다)`],
+       ['최종 수정일', d.modKR]
+     ])}</div>
      </div></section>
 
-     <section class="sec"><div class="wrap"><div class="sh"><span class="no">01</span><h2>📊 ${T} 학습 점검</h2></div>
+     <section class="sec"><div class="wrap"><div class="sh"><span class="no">01</span><h2>📊 ${T} 학생은 무엇부터 점검하나요?</h2></div>
      <div class="two"><div class="bd">
      <p><strong>${T} ${GLAB[r.g]} 과정</strong>은 ${GYEAR[r.g]}에 걸쳐 개념이 이어집니다. ${T}에서 성적이 흔들리는 시점은 대개 새 단원이 시작될 때가 아니라, 이전 단원이 정리되지 않은 채 다음으로 넘어갈 때입니다.</p>
      <p>따라서 ${T} 학생에게 먼저 필요한 것은 진도를 더 빼는 일이 아니라, 지금까지 배운 내용 중 어디가 비어 있는지 확인하는 일입니다. ${T} 최근 시험지를 펼쳐 틀린 문항의 단원을 표시해 보면 ${T} 기준의 약점이 그대로 드러납니다.</p>
@@ -1236,7 +1265,7 @@ function pageSchool(slug){
      <p>${r.g==='E' ? `${T} 저학년은 학습 습관, ${T} 고학년은 중학 진학 대비가 중심입니다. ${T} 5·6학년 시기에 수학 연산과 국어 독해가 정리되어야 이후 부담이 줄어듭니다.` : r.g==='M' ? `${T} 1학년은 평가 방식 적응, ${T} 2학년은 성적 격차가 벌어지는 시기, ${T} 3학년은 고교 진학을 염두에 둔 내신 관리가 중심입니다.` : `${T} 1학년은 공통과목 기초, ${T} 2학년은 선택과목과 학생부, ${T} 3학년은 수능·내신 병행이 중심입니다. ${J(T,"은","는")} 학기마다 우선순위가 달라집니다.`}</p>
      </div></div></div></section>
 
-     <section class="sec"><div class="wrap"><div class="sh"><span class="no">02</span><h2>🧭 ${T} 과외 시작 4단계</h2></div>
+     <section class="sec"><div class="wrap"><div class="sh"><span class="no">02</span><h2>🧭 ${T} 과외는 어떤 순서로 시작하나요?</h2></div>
      <div class="flow">
        <div class="fstep"><span class="fnum">1</span><div class="ftt">진단</div><div class="fdd">${T} 최근 시험지의 틀린 단원을 표시합니다</div></div>
        <div class="fstep"><span class="fnum">2</span><div class="ftt">우선순위</div><div class="fdd">${T} 과목 중 회복이 오래 걸리는 것부터 잡습니다</div></div>
@@ -1244,7 +1273,7 @@ function pageSchool(slug){
        <div class="fstep"><span class="fnum">4</span><div class="ftt">점검</div><div class="fdd">${T} 주 1회 오답을 다시 풀며 조정합니다</div></div>
      </div></div></section>
 
-     <section class="sec"><div class="wrap"><div class="sh"><span class="no">03</span><h2>📋 ${T} 5과목 우선순위 기준</h2></div>
+     <section class="sec"><div class="wrap"><div class="sh"><span class="no">03</span><h2>📋 ${T}에서는 어떤 과목부터 잡나요?</h2></div>
      <div class="tblw"><table class="tbl">
        <thead><tr><th>과목</th><th>${T}에서의 성격</th><th>시작 시점</th></tr></thead>
        <tbody>
@@ -1256,7 +1285,7 @@ function pageSchool(slug){
        </tbody>
      </table></div><p class="tblhint">← 표를 좌우로 밀어서 볼 수 있습니다</p></div></section>
 
-     <section class="sec"><div class="wrap"><div class="sh"><span class="no">04</span><h2>🗓 ${T} 1년 학사 흐름</h2></div>
+     <section class="sec"><div class="wrap"><div class="sh"><span class="no">04</span><h2>🗓 ${T} 1년 동안 언제 무엇을 준비하나요?</h2></div>
      <div class="tl">
        <div class="tli"><div class="tlt"><span class="bg b1">3월 ~ 4월</span> 학기 적응</div><div class="tld">${T} 새 학년 진도가 시작되는 시기입니다. ${T} 교과 담당과 평가 방식이 확정되므로, ${T} 수행평가 비중과 시험 일정을 이때 정리해 두면 이후 계획이 흔들리지 않습니다.</div></div>
        <div class="tli"><div class="tlt"><span class="bg b3">4월 말 ~ 5월</span> 1학기 중간</div><div class="tld">${T} 첫 정기고사가 배치되는 구간입니다. ${T} ${GLAB[r.g]} 과정에서 이 시험 결과가 남은 학기 전략의 기준이 되므로, ${T} 범위 확정 후 4주 계획을 그대로 적용합니다.</div></div>
@@ -1265,7 +1294,7 @@ function pageSchool(slug){
        <div class="tli"><div class="tlt"><span class="bg b5">9월 ~ 12월</span> 2학기</div><div class="tld">${T} 2학기는 1학기보다 진도 속도가 빠른 편입니다. ${T} 공백을 여름에 메우지 못했다면 이 구간에서 격차가 눈에 띄게 벌어집니다.</div></div>
      </div></div></section>
 
-     <section class="sec"><div class="wrap"><div class="sh"><span class="no">05</span><h2>⚠️ ${T} 과외 시작 전 자주 하는 실수</h2></div>
+     <section class="sec"><div class="wrap"><div class="sh"><span class="no">05</span><h2>⚠️ ${T} 과외를 시작하기 전 자주 하는 실수는?</h2></div>
      <ul class="wn">
        <li><b>진단 없이 진도부터 나간다</b>${T} 어디가 비었는지 모른 채 진도를 빼면 ${T} 시험에서 같은 단원이 다시 틀립니다.</li>
        <li><b>과목을 한꺼번에 시작한다</b>${T} 5과목을 동시에 시작하면 복습 주기가 무너집니다. ${T}에서는 회복이 오래 걸리는 과목부터 순서를 잡아야 합니다.</li>
